@@ -108,35 +108,43 @@ function importData(file, merge = true) {
             const data = JSON.parse(e.target.result);
             
             // Handle boards data if present
-            if (data.boardsData && typeof setAllBoardsData === 'function') {
+            const hasBoardsData = data.boardsData && typeof setAllBoardsData === 'function';
+            if (hasBoardsData) {
                 setAllBoardsData(data.boardsData);
             }
             
-            if (merge) {
-                if (data.projects) {
-                    const existing = getProjects();
-                    const merged = [...existing];
-                    data.projects.forEach(newProj => {
-                        const idx = merged.findIndex(p => p.id === newProj.id);
-                        if (idx >= 0) merged[idx] = newProj;
-                        else merged.push(newProj);
-                    });
-                    saveProjects(merged);
+            // Only import top-level projects/tasks/columns if there is NO boardsData.
+            // When boardsData exists, each board's data was already saved by setAllBoardsData.
+            // The top-level projects/tasks are just a copy of whichever board was active at
+            // export time, so saving them again would overwrite the currently active board.
+            if (!hasBoardsData) {
+                if (merge) {
+                    if (data.projects) {
+                        const existing = getProjects();
+                        const merged = [...existing];
+                        data.projects.forEach(newProj => {
+                            const idx = merged.findIndex(p => p.id === newProj.id);
+                            if (idx >= 0) merged[idx] = newProj;
+                            else merged.push(newProj);
+                        });
+                        saveProjects(merged);
+                    }
+                    if (data.tasks) {
+                        const existing = getTasks();
+                        const merged = [...existing];
+                        data.tasks.forEach(newTask => {
+                            const idx = merged.findIndex(t => t.id === newTask.id);
+                            if (idx >= 0) merged[idx] = newTask;
+                            else merged.push(newTask);
+                        });
+                        saveTasks(merged);
+                    }
+                } else {
+                    Object.values(STORAGE_KEYS).forEach(k => { if (k !== STORAGE_KEYS.SETTINGS && k !== STORAGE_KEYS.SYNC_CONFIG && k !== STORAGE_KEYS.BOARDS && k !== STORAGE_KEYS.ACTIVE_BOARD) localStorage.removeItem(k); });
+                    if (data.projects) saveProjects(data.projects);
+                    if (data.tasks) saveTasks(data.tasks);
                 }
-                if (data.tasks) {
-                    const existing = getTasks();
-                    const merged = [...existing];
-                    data.tasks.forEach(newTask => {
-                        const idx = merged.findIndex(t => t.id === newTask.id);
-                        if (idx >= 0) merged[idx] = newTask;
-                        else merged.push(newTask);
-                    });
-                    saveTasks(merged);
-                }
-            } else {
-                Object.values(STORAGE_KEYS).forEach(k => { if (k !== STORAGE_KEYS.SETTINGS && k !== STORAGE_KEYS.SYNC_CONFIG && k !== STORAGE_KEYS.BOARDS && k !== STORAGE_KEYS.ACTIVE_BOARD) localStorage.removeItem(k); });
-                if (data.projects) saveProjects(data.projects);
-                if (data.tasks) saveTasks(data.tasks);
+                if (data.columns) saveColumns(data.columns);
             }
             
             if (data.categories) {
@@ -145,7 +153,6 @@ function importData(file, merge = true) {
                 saveCategories(all);
             }
             if (data.keyPersons) { const ex = getKeyPersons(); saveKeyPersons([...ex, ...data.keyPersons.filter(k => !ex.includes(k))]); }
-            if (data.columns) saveColumns(data.columns);
             if (data.settings) {
                 const currentSettings = getSettings();
                 saveSettings({ ...currentSettings, ...data.settings });

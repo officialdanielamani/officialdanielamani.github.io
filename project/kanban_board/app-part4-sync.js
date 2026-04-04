@@ -158,12 +158,21 @@ function getAllKanbanData() {
 
 function setAllKanbanData(data) {
     // Handle boards data first if present
-    if (data.boardsData && typeof setAllBoardsData === 'function') {
+    const hasBoardsData = data.boardsData && typeof setAllBoardsData === 'function';
+    if (hasBoardsData) {
         setAllBoardsData(data.boardsData);
     }
     
-    if (data.projects) saveProjects(data.projects);
-    if (data.tasks) saveTasks(data.tasks);
+    // Only save top-level projects/tasks/columns if there is NO boardsData.
+    // When boardsData exists, each board's data was already saved by setAllBoardsData.
+    // The top-level projects/tasks are just a copy of whichever board was active at export
+    // time, so saving them again would overwrite the currently active board's data.
+    if (!hasBoardsData) {
+        if (data.projects) saveProjects(data.projects);
+        if (data.tasks) saveTasks(data.tasks);
+        if (data.columns) saveColumns(data.columns);
+    }
+    
     if (data.categories) saveCategories(data.categories);
     if (data.keyPersons) saveKeyPersons(data.keyPersons);
     if (data.settings) {
@@ -173,7 +182,6 @@ function setAllKanbanData(data) {
         const currentSettings = getSettings();
         saveSettings({ ...currentSettings, syncTimestamp: data.syncTimestamp });
     }
-    if (data.columns) saveColumns(data.columns);
     
     // Re-render boards if available
     if (typeof renderBoardTabs === 'function') {
@@ -183,32 +191,39 @@ function setAllKanbanData(data) {
 
 function mergeKanbanData(data) {
     // Handle boards data first if present
-    if (data.boardsData && typeof setAllBoardsData === 'function') {
+    const hasBoardsData = data.boardsData && typeof setAllBoardsData === 'function';
+    if (hasBoardsData) {
         // For merge, we do a simple replacement of boards data
         // More sophisticated merge could be added later
         setAllBoardsData(data.boardsData);
     }
     
-    if (data.projects) {
-        const existing = getProjects();
-        const merged = [...existing];
-        data.projects.forEach(newProj => {
-            const idx = merged.findIndex(p => p.id === newProj.id);
-            if (idx >= 0) merged[idx] = newProj;
-            else merged.push(newProj);
-        });
-        saveProjects(merged);
+    // Only merge top-level projects/tasks/columns if there is NO boardsData.
+    // When boardsData exists, each board's data was already handled by setAllBoardsData.
+    if (!hasBoardsData) {
+        if (data.projects) {
+            const existing = getProjects();
+            const merged = [...existing];
+            data.projects.forEach(newProj => {
+                const idx = merged.findIndex(p => p.id === newProj.id);
+                if (idx >= 0) merged[idx] = newProj;
+                else merged.push(newProj);
+            });
+            saveProjects(merged);
+        }
+        if (data.tasks) {
+            const existing = getTasks();
+            const merged = [...existing];
+            data.tasks.forEach(newTask => {
+                const idx = merged.findIndex(t => t.id === newTask.id);
+                if (idx >= 0) merged[idx] = newTask;
+                else merged.push(newTask);
+            });
+            saveTasks(merged);
+        }
+        if (data.columns) saveColumns(data.columns);
     }
-    if (data.tasks) {
-        const existing = getTasks();
-        const merged = [...existing];
-        data.tasks.forEach(newTask => {
-            const idx = merged.findIndex(t => t.id === newTask.id);
-            if (idx >= 0) merged[idx] = newTask;
-            else merged.push(newTask);
-        });
-        saveTasks(merged);
-    }
+    
     if (data.categories) saveCategories(data.categories);
     if (data.keyPersons) saveKeyPersons(data.keyPersons);
     if (data.settings) {
@@ -218,7 +233,6 @@ function mergeKanbanData(data) {
         const currentSettings = getSettings();
         saveSettings({ ...currentSettings, syncTimestamp: data.syncTimestamp });
     }
-    if (data.columns) saveColumns(data.columns);
     
     // Re-render boards if available
     if (typeof renderBoardTabs === 'function') {
@@ -464,7 +478,19 @@ async function pullFromGist(gistId, token, fileName = 'kanban-sync.json', merge 
     if (merge) {
         mergeKanbanData(data);
     } else {
+        // Clear base storage keys
         Object.values(STORAGE_KEYS).forEach(k => { if (k !== STORAGE_KEYS.SYNC_CONFIG) localStorage.removeItem(k); });
+        // Also clear board-specific storage keys (kanban_projects_board_*, etc.)
+        const keysToRemove = [];
+        for (let i = 0; i < localStorage.length; i++) {
+            const key = localStorage.key(i);
+            if (key && (key.startsWith('kanban_projects_board_') || 
+                        key.startsWith('kanban_tasks_board_') || 
+                        key.startsWith('kanban_columns_board_'))) {
+                keysToRemove.push(key);
+            }
+        }
+        keysToRemove.forEach(k => localStorage.removeItem(k));
         setAllKanbanData(data);
     }
     

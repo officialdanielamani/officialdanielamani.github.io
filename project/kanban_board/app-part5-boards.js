@@ -730,14 +730,15 @@ function getAllBoardsData() {
 function setAllBoardsData(data) {
     if (!data || !data.boards) return;
     
-    // Clear existing board data
+    // Clear existing board data (including default board)
     const existingBoards = getBoards();
     existingBoards.forEach(board => {
-        if (board.id !== 'default') {
-            localStorage.removeItem(getBoardStorageKey(STORAGE_KEYS.PROJECTS, board.id));
-            localStorage.removeItem(getBoardStorageKey(STORAGE_KEYS.TASKS, board.id));
-            localStorage.removeItem(getBoardStorageKey(STORAGE_KEYS.COLUMNS, board.id));
-        }
+        const projectsKey = getBoardStorageKey(STORAGE_KEYS.PROJECTS, board.id);
+        const tasksKey = getBoardStorageKey(STORAGE_KEYS.TASKS, board.id);
+        const columnsKey = getBoardStorageKey(STORAGE_KEYS.COLUMNS, board.id);
+        localStorage.removeItem(projectsKey);
+        localStorage.removeItem(tasksKey);
+        localStorage.removeItem(columnsKey);
     });
     
     // Save new boards
