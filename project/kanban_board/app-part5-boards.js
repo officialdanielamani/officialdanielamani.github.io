@@ -726,11 +726,11 @@ function getAllBoardsData() {
     };
 }
 
-// Import boards data (for sync)
+// Import boards data (for sync - full replace)
 function setAllBoardsData(data) {
     if (!data || !data.boards) return;
     
-    // Clear existing board data (including default board)
+    // Clear ALL existing board data (including default board and any board-specific keys)
     const existingBoards = getBoards();
     existingBoards.forEach(board => {
         const projectsKey = getBoardStorageKey(STORAGE_KEYS.PROJECTS, board.id);
@@ -740,6 +740,18 @@ function setAllBoardsData(data) {
         localStorage.removeItem(tasksKey);
         localStorage.removeItem(columnsKey);
     });
+    
+    // Also clean up any orphaned board-specific keys not in the boards list
+    const keysToRemove = [];
+    for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && (key.startsWith('kanban_projects_board_') || 
+                    key.startsWith('kanban_tasks_board_') || 
+                    key.startsWith('kanban_columns_board_'))) {
+            keysToRemove.push(key);
+        }
+    }
+    keysToRemove.forEach(k => localStorage.removeItem(k));
     
     // Save new boards
     const boardsList = data.boards.map(b => ({
@@ -760,4 +772,87 @@ function setAllBoardsData(data) {
     if (data.activeBoard) {
         setActiveBoardId(data.activeBoard);
     }
+}
+
+// Merge boards data (for sync merge / import merge)
+// - Boards that exist in both local and incoming: merge their projects/tasks by ID
+// - Boards that only exist locally: keep them as-is
+// - Boards that only exist in incoming: add them
+// - Projects/tasks with same ID: incoming wins (update)
+// - Projects/tasks only in local: keep
+// - Projects/tasks only in incoming: add
+function mergeAllBoardsData(data) {
+    if (!data || !data.boards) return;
+    
+    const localBoards = getBoards();
+    const incomingBoards = data.boards;
+    
+    // Build a map of local board IDs for quick lookup
+    const localBoardMap = {};
+    localBoards.forEach(b => { localBoardMap[b.id] = b; });
+    
+    // Build a map of incoming board IDs
+    const incomingBoardMap = {};
+    incomingBoards.forEach(b => { incomingBoardMap[b.id] = b; });
+    
+    // Start with all local boards
+    const mergedBoardsList = [...localBoards];
+    
+    // Add any incoming boards that don't exist locally
+    incomingBoards.forEach(b => {
+        if (!localBoardMap[b.id]) {
+            mergedBoardsList.push({
+                id: b.id,
+                name: b.name,
+                createdAt: b.createdAt
+            });
+        }
+    });
+    
+    // Save merged boards list
+    saveBoards(mergedBoardsList);
+    
+    // Now merge data for each board that exists in incoming
+    incomingBoards.forEach(incomingBoard => {
+        const boardId = incomingBoard.id;
+        
+        if (localBoardMap[boardId]) {
+            // Board exists locally — merge projects and tasks by ID
+            if (incomingBoard.projects) {
+                const localProjects = getBoardProjects(boardId);
+                const mergedProjects = mergeById(localProjects, incomingBoard.projects);
+                saveBoardProjects(boardId, mergedProjects);
+            }
+            if (incomingBoard.tasks) {
+                const localTasks = getBoardTasks(boardId);
+                const mergedTasks = mergeById(localTasks, incomingBoard.tasks);
+                saveBoardTasks(boardId, mergedTasks);
+            }
+            // Columns: incoming wins (no ID-based merge for columns)
+            if (incomingBoard.columns) {
+                saveBoardColumns(boardId, incomingBoard.columns);
+            }
+        } else {
+            // Board is new — write all its data
+            if (incomingBoard.projects) saveBoardProjects(boardId, incomingBoard.projects);
+            if (incomingBoard.tasks) saveBoardTasks(boardId, incomingBoard.tasks);
+            if (incomingBoard.columns) saveBoardColumns(boardId, incomingBoard.columns);
+        }
+    });
+    
+    // Don't change active board during merge — keep user on their current board
+}
+
+// Helper: merge two arrays by 'id' field. Incoming items with same ID replace local ones.
+function mergeById(localArr, incomingArr) {
+    const merged = [...localArr];
+    incomingArr.forEach(incoming => {
+        const idx = merged.findIndex(item => item.id === incoming.id);
+        if (idx >= 0) {
+            merged[idx] = incoming; // Same ID: incoming wins
+        } else {
+            merged.push(incoming); // New item: add
+        }
+    });
+    return merged;
 }

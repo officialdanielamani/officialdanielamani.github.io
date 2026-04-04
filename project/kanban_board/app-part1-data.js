@@ -320,7 +320,10 @@ function checkAutoDelete() {
         saveTasks(tasks.filter(t => ids.includes(t.projectId)));
         showToast('Completed projects auto-deleted', 'success');
         renderKanbanBoard();
-    } else saveProjects(projects);
+    } else if (projects.some(p => p.status === 'done' && !p.completedAt)) {
+        // Only re-save if we added completedAt timestamps
+        saveProjects(projects);
+    }
 }
 
 // Markdown Parser

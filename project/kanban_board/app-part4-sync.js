@@ -190,16 +190,14 @@ function setAllKanbanData(data) {
 }
 
 function mergeKanbanData(data) {
-    // Handle boards data first if present
-    const hasBoardsData = data.boardsData && typeof setAllBoardsData === 'function';
+    // Handle boards data with proper merge if present
+    const hasBoardsData = data.boardsData && typeof mergeAllBoardsData === 'function';
     if (hasBoardsData) {
-        // For merge, we do a simple replacement of boards data
-        // More sophisticated merge could be added later
-        setAllBoardsData(data.boardsData);
+        mergeAllBoardsData(data.boardsData);
     }
     
     // Only merge top-level projects/tasks/columns if there is NO boardsData.
-    // When boardsData exists, each board's data was already handled by setAllBoardsData.
+    // When boardsData exists, each board's data was already merged by mergeAllBoardsData.
     if (!hasBoardsData) {
         if (data.projects) {
             const existing = getProjects();
@@ -224,8 +222,25 @@ function mergeKanbanData(data) {
         if (data.columns) saveColumns(data.columns);
     }
     
-    if (data.categories) saveCategories(data.categories);
-    if (data.keyPersons) saveKeyPersons(data.keyPersons);
+    // Categories: merge (add new ones, keep existing)
+    if (data.categories) {
+        const ex = getCategories();
+        const all = [...ex];
+        data.categories.forEach(c => {
+            const cName = typeof c === 'string' ? c : c.name;
+            if (!all.find(x => (typeof x === 'string' ? x : x.name) === cName)) {
+                all.push(typeof c === 'string' ? { name: c, color: DEFAULT_CATEGORY_COLOR } : c);
+            }
+        });
+        saveCategories(all.map(c => typeof c === 'string' ? { name: c, color: DEFAULT_CATEGORY_COLOR } : c));
+    }
+    
+    // Key persons: merge (add new ones, keep existing)
+    if (data.keyPersons) {
+        const ex = getKeyPersons();
+        saveKeyPersons([...ex, ...data.keyPersons.filter(k => !ex.includes(k))]);
+    }
+    
     if (data.settings) {
         const updatedSettings = { ...data.settings, syncTimestamp: data.syncTimestamp };
         saveSettings(updatedSettings);
@@ -407,11 +422,8 @@ async function manualSave() {
     const cfg = getSyncConfig();
     
     try {
-        // Always save to localStorage first
-        const projects = getProjects();
-        const tasks = getTasks();
-        saveData(STORAGE_KEYS.PROJECTS, projects);
-        saveData(STORAGE_KEYS.TASKS, tasks);
+        // Force a localStorage update timestamp
+        updateLastSave();
         
         console.log('Manual save - Data saved to localStorage');
         

@@ -110,13 +110,17 @@ function importData(file, merge = true) {
             // Handle boards data if present
             const hasBoardsData = data.boardsData && typeof setAllBoardsData === 'function';
             if (hasBoardsData) {
-                setAllBoardsData(data.boardsData);
+                if (merge && typeof mergeAllBoardsData === 'function') {
+                    // Merge: keep local boards, add new ones, merge projects/tasks by ID
+                    mergeAllBoardsData(data.boardsData);
+                } else {
+                    // Replace: wipe and overwrite all board data
+                    setAllBoardsData(data.boardsData);
+                }
             }
             
             // Only import top-level projects/tasks/columns if there is NO boardsData.
-            // When boardsData exists, each board's data was already saved by setAllBoardsData.
-            // The top-level projects/tasks are just a copy of whichever board was active at
-            // export time, so saving them again would overwrite the currently active board.
+            // When boardsData exists, each board's data was already handled above.
             if (!hasBoardsData) {
                 if (merge) {
                     if (data.projects) {
@@ -140,6 +144,7 @@ function importData(file, merge = true) {
                         saveTasks(merged);
                     }
                 } else {
+                    // Replace mode: clear base keys (board-specific keys already handled by setAllBoardsData)
                     Object.values(STORAGE_KEYS).forEach(k => { if (k !== STORAGE_KEYS.SETTINGS && k !== STORAGE_KEYS.SYNC_CONFIG && k !== STORAGE_KEYS.BOARDS && k !== STORAGE_KEYS.ACTIVE_BOARD) localStorage.removeItem(k); });
                     if (data.projects) saveProjects(data.projects);
                     if (data.tasks) saveTasks(data.tasks);
@@ -173,7 +178,19 @@ function importData(file, merge = true) {
 
 // Clear All Data
 function clearAllData() {
+    // Remove base storage keys
     Object.values(STORAGE_KEYS).forEach(k => { if (k !== STORAGE_KEYS.SETTINGS) localStorage.removeItem(k); });
+    // Also remove all board-specific keys
+    const keysToRemove = [];
+    for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && (key.startsWith('kanban_projects_board_') || 
+                    key.startsWith('kanban_tasks_board_') || 
+                    key.startsWith('kanban_columns_board_'))) {
+            keysToRemove.push(key);
+        }
+    }
+    keysToRemove.forEach(k => localStorage.removeItem(k));
     showToast('All data cleared. Reloading...', 'success');
     setTimeout(() => {
         location.reload();

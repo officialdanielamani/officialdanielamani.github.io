@@ -37,10 +37,17 @@ async function initializeDefaultData() {
                 
                 if (baseData.categories) saveCategories(baseData.categories);
                 if (baseData.keyPersons) saveKeyPersons(baseData.keyPersons);
-                if (baseData.projects) saveProjects(baseData.projects);
-                if (baseData.tasks) saveTasks(baseData.tasks);
-                if (baseData.columns) saveColumns(baseData.columns);
-                else saveColumns(DEFAULT_COLUMNS);
+                
+                // Only save top-level projects/tasks/columns if there is no boardsData
+                // (boardsData already contains each board's projects/tasks/columns)
+                if (!baseData.boardsData) {
+                    if (baseData.projects) saveProjects(baseData.projects);
+                    if (baseData.tasks) saveTasks(baseData.tasks);
+                    if (baseData.columns) saveColumns(baseData.columns);
+                    else saveColumns(DEFAULT_COLUMNS);
+                } else if (!baseData.boardsData.boards || baseData.boardsData.boards.length === 0) {
+                    saveColumns(DEFAULT_COLUMNS);
+                }
                 console.log('Successfully loaded default data from base.json');
             } else {
                 // Fallback to minimal defaults if base.json not found
