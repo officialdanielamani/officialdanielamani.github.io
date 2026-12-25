@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#172554">
+<title>How does your friend operate?</title>
+<style>
+:root{--ink:#172033;--muted:#667085;--paper:#f6f7fb;--card:#fff;--line:#e4e7ec;--accent:#4756a8;--soft:#eef0ff}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:760px;margin:auto;padding:22px 16px 56px}.hero{background:linear-gradient(135deg,#172554,#4655a4);color:white;border-radius:24px;padding:28px 24px;margin-bottom:18px}
+.eyebrow{text-transform:uppercase;letter-spacing:.12em;font-size:.72rem;font-weight:700;opacity:.8}.hero h1{font-size:clamp(2rem,7vw,3rem);line-height:1.08;margin:10px 0}.hero p{color:#e1e7ff;margin:0;max-width:56ch}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;margin:14px 0;box-shadow:0 4px 18px #17255408}
+h2{font-size:1.25rem;margin:0 0 10px}h3{font-size:1rem;margin:0 0 8px}.muted{color:var(--muted)}.small{font-size:.88rem}
+.notice{background:#fff8e8;border:1px solid #f2dfb3;border-radius:12px;padding:13px 15px;color:#59451d}
+button{border:0;border-radius:12px;padding:13px 18px;background:var(--accent);color:white;font:inherit;font-weight:700;cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}.secondary{background:#eef0f5;color:#28324a}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.progressrow{display:flex;justify-content:space-between;gap:12px;font-size:.9rem;color:var(--muted)}.bar{height:8px;background:#eceef5;border-radius:99px;overflow:hidden;margin-top:8px}.fill{height:100%;width:0;background:#5968bd;transition:width .2s}
+.question{padding:18px 0;border-bottom:1px solid var(--line)}.question:last-child{border:0}.qnum{color:var(--muted);font-size:.82rem;font-weight:700}.qtext{font-weight:650;margin:5px 0 13px}
+.scale{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.choice{position:relative}.choice input{position:absolute;opacity:0}.choice label{display:block;text-align:center;border:1px solid var(--line);border-radius:10px;padding:10px 4px;font-size:.84rem;cursor:pointer;background:white}.choice input:checked+label{background:var(--soft);border-color:var(--accent);color:#26347e;font-weight:700}.choice input:focus-visible+label{outline:3px solid #9ca8ff}
+.field{display:block;margin:14px 0}.field label{display:block;font-weight:600;margin-bottom:6px}.field select{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:white;font:inherit;color:var(--ink)}
+.resultbar{height:12px;background:#eef0f5;border-radius:99px;overflow:hidden}.resultbar span{display:block;height:100%;background:#5968bd;border-radius:99px}.result{margin:16px 0}.resulthead{display:flex;justify-content:space-between;gap:10px;margin-bottom:6px;font-weight:650}
+.hidden{display:none!important}.footer{font-size:.82rem;color:var(--muted);margin-top:22px}.pill{display:inline-block;background:#eef0ff;color:#34418d;border-radius:99px;padding:4px 10px;font-size:.78rem;font-weight:700}
+@media(max-width:480px){main{padding:14px 12px 40px}.card{padding:16px}.scale{gap:5px}.choice label{font-size:.76rem;padding:10px 2px}}
+@media print{body{background:white}.hero{background:#172554!important;print-color-adjust:exact}.actions,#quiz,#intro button{display:none!important}.card{box-shadow:none}}
+</style>
+</head>
+<body>
+<main>
+<header class="hero">
+<div class="eyebrow">A friend-observation reflection</div>
+<h1>How does your friend operate?</h1>
+<p>A curious look at everyday patterns in attention, conversation, routines and sensory experiences.</p>
+</header>
+<section id="intro" class="card">
+<h2>Before you begin</h2>
+<p>This informal questionnaire is about someone you know reasonably well. Answer from what you have genuinely observed, rather than guessing what they might be like privately.</p>
+<div class="notice small"><strong>A quick note:</strong> The topics overlap with areas explored in some neurodevelopmental assessments. This is not a medical test, does not identify or diagnose a condition, and should not be used to label someone. If you share the results, do so respectfully and with their permission.</div>
+<p class="small muted">There are 40 questions. It should take about 6–10 minutes. There are no right or wrong answers. Your answers are processed in this browser and are not uploaded or sent to anyone.</p>
+<div class="actions"><button id="start">Start questionnaire</button></div>
+</section>
+<section id="quiz" class="card hidden">
+<div class="progressrow"><span id="progressText">Question 1 of 40</span><span id="progressPct">0%</span></div><div class="bar"><div id="progressFill" class="fill"></div></div>
+<div id="questions"></div>
+<div class="actions"><button id="prev" class="secondary">Back</button><button id="next">Next</button></div>
+<p class="small muted">Choose the answer that best reflects what you have observed over roughly the past six months. If you truly cannot tell, choose “Not sure”.</p>
+</section>
+<section id="context" class="card hidden">
+<h2>A little context</h2>
+<p class="muted">These details help explain how limited an outside observation can be. “Not sure” is a perfectly good answer.</p>
+<div class="field"><label for="history">Have you known this person since childhood or their teenage years?</label><select id="history"><option value="unknown">Not sure</option><option value="yes">Yes</option><option value="no">No, I met them as an adult</option></select></div>
+<div class="field"><label for="settings">Where have you observed these patterns?</label><select id="settings"><option value="one">Mostly in one setting</option><option value="several">Across several settings</option><option value="unknown">Not sure</option></select></div>
+<div class="field"><label for="impact">Do any of these patterns seem to cause difficulty in everyday life?</label><select id="impact"><option value="unknown">I don't know</option><option value="no">Not that I've noticed</option><option value="some">Sometimes</option><option value="often">Often</option></select></div>
+<div class="actions"><button id="showResults">Show my observations</button></div>
+</section>
+<section id="results" class="hidden">
+<div class="card">
+<span class="pill">Your observation summary</span><h2 style="margin-top:12px">Patterns you noticed</h2>
+<p class="muted small">These are descriptive summaries of your answers, not clinical scores or probabilities.</p>
+<div id="bars"></div>
+<div id="interpretation" class="notice small"></div>
+</div>
+<div class="card">
+<h2>What this can—and cannot—tell you</h2>
+<p>Your observations cover areas that research and clinical guidance discuss when assessing attention regulation, activity and impulse control, social communication, preference for predictability, focused interests and sensory experiences.</p>
+<p>Some of these areas are relevant to ADHD assessment; others are relevant to autism assessment. There is overlap, and similar behaviours can also arise for many other reasons. A friend may not see what happens at home, at work, or internally.</p>
+<p><strong>This questionnaire has not been validated as a screening instrument.</strong> It cannot tell you whether your friend has ADHD, autism, both, or neither. Clinical assessment considers developmental history, impact on daily life, multiple contexts and other possible explanations.</p>
+</div>
+<div class="card">
+<h2>Context you provided</h2><div id="contextSummary" class="small"></div>
+<p class="small muted">If your friend is curious about these topics, invite them to explore them themselves rather than presenting this result as a conclusion about them.</p>
+<div class="actions"><button id="copy" class="secondary">Copy summary</button><button id="restart">Start again</button></div>
+<p id="copyStatus" class="small muted" aria-live="polite"></p>
+</div>
+<div class="card small">
+<h2>Research background</h2>
+<ul>
+<li><a href="https://www.cdc.gov/adhd/signs-symptoms/index.html" target="_blank" rel="noopener">CDC: ADHD symptoms</a> — inattention, hyperactivity and impulsivity.</li>
+<li><a href="https://www.cdc.gov/autism/hcp/diagnosis/" target="_blank" rel="noopener">CDC: Autism diagnostic features</a> — social communication, restricted/repetitive patterns and sensory responses.</li>
+<li><a href="https://www.nice.org.uk/guidance/cg142/chapter/Recommendations" target="_blank" rel="noopener">NICE: Autism in adults</a> — assessment considers developmental history, functioning and information from people who know the person.</li>
+<li><a href="https://www.nimh.nih.gov/health/publications/adhd-what-you-need-to-know" target="_blank" rel="noopener">NIMH: ADHD information</a> — symptoms and their impact across areas of life.</li>
+</ul>
+<p class="muted">This questionnaire is independently written and is not the ASRS, AQ, SRS-2 or another validated clinical instrument.</p>
+</div>
+</section>
+<p class="footer">No account, tracking, server submission or data storage is used by this page. Refreshing the page clears your answers.</p>
+</main>
+<script>
+const items = [{"domain": "attention", "text": "When doing something, does this person get pulled away by nearby activity, sounds, notifications or their own thoughts?"}, {"domain": "attention", "text": "Do they sometimes begin several tasks but leave some unfinished?"}, {"domain": "attention", "text": "Do they lose track of what they were saying or doing midway through an activity?"}, {"domain": "attention", "text": "Do they often overlook small details, even when they understand the bigger picture?"}, {"domain": "attention", "text": "Do they find long explanations, meetings or repetitive tasks difficult to stay engaged with?"}, {"domain": "attention", "text": "Do they misplace everyday items or spend time searching for things they just had?"}, {"domain": "attention", "text": "Do they forget plans, messages or small responsibilities unless reminded?"}, {"domain": "attention", "text": "Do they put off tasks that require sustained mental effort, even when they intend to do them?"}, {"domain": "attention", "text": "Do they underestimate how long a task will take or struggle to plan the steps?"}, {"domain": "attention", "text": "Do they become intensely focused on an interesting activity and lose track of time?"}, {"domain": "activity", "text": "Do they fidget, tap, move around or handle objects while listening or thinking?"}, {"domain": "activity", "text": "Do they seem uncomfortable having to sit still for a long time?"}, {"domain": "activity", "text": "Do they talk quickly or a lot when excited about a subject?"}, {"domain": "activity", "text": "Do they sometimes answer before another person has finished speaking?"}, {"domain": "activity", "text": "Do they act quickly on an idea and only consider the practical details afterwards?"}, {"domain": "activity", "text": "Do they find waiting, slow queues or taking turns unusually frustrating?"}, {"domain": "social", "text": "Do they sometimes take hints, teasing or indirect comments literally?"}, {"domain": "social", "text": "Do they find it hard to tell when someone wants to change topic or end a conversation?"}, {"domain": "social", "text": "Do they sometimes give more detail than the situation seems to call for?"}, {"domain": "social", "text": "Do they find small talk less natural than conversations about a shared interest?"}, {"domain": "social", "text": "Do they seem unsure what response is expected in certain social situations?"}, {"domain": "social", "text": "Do they sometimes miss facial expressions, tone of voice or other subtle social signals?"}, {"domain": "social", "text": "Do they find group conversations harder to follow than one-to-one conversations?"}, {"domain": "social", "text": "Do they consciously think through social rules that others seem to follow automatically?"}, {"domain": "routine", "text": "Do unexpected changes to plans seem to unsettle them more than they unsettle most people?"}, {"domain": "routine", "text": "Do they prefer familiar routes, routines, foods or ways of doing everyday tasks?"}, {"domain": "routine", "text": "Can they spend a long time exploring one topic or hobby in considerable depth?"}, {"domain": "routine", "text": "Do they return to favourite subjects or interests frequently, even when others move on?"}, {"domain": "routine", "text": "Do they like knowing the plan and what will happen next?"}, {"domain": "routine", "text": "Do transitions between activities seem difficult, even when the next activity is enjoyable?"}, {"domain": "sensory", "text": "Do certain everyday sounds seem especially distracting, irritating or overwhelming to them?"}, {"domain": "sensory", "text": "Do bright lights, busy visual environments or crowded places seem tiring for them?"}, {"domain": "sensory", "text": "Are they particularly sensitive to clothing seams, fabric textures or certain food textures?"}, {"domain": "sensory", "text": "Do strong smells or certain tastes bother them more than they seem to bother other people?"}, {"domain": "sensory", "text": "Do they seek out particular sensory experiences, such as repetitive sounds, movement or touching textures?"}, {"domain": "sensory", "text": "Do they use repeated movements, tapping, rocking or fidgeting to settle or concentrate?"}, {"domain": "sensory", "text": "Do they sometimes need quiet time after busy or socially demanding situations?"}, {"domain": "sensory", "text": "Do they seem unusually unaware of some sensations, or unusually alert to others?"}, {"domain": "social", "text": "Do they sometimes rehearse what to say or review conversations afterwards?"}, {"domain": "routine", "text": "Do they prefer doing things in a particular order, even when other approaches would work?"}];
+const labels = {
+ attention:"Attention & task management",
+ activity:"Activity & impulse patterns",
+ social:"Social communication",
+ routine:"Routines & focused interests",
+ sensory:"Sensory experiences & self-regulation"
+};
+const descriptions = {
+ attention:"This area covers staying focused, remembering, organising, starting and finishing tasks, and managing time.",
+ activity:"This area covers restlessness, fidgeting, talking, waiting and acting before considering the details.",
+ social:"This area covers conversational flow, interpreting indirect communication and navigating social expectations.",
+ routine:"This area covers predictability, transitions, preferred ways of doing things and deeply focused interests.",
+ sensory:"This area covers responses to sound, light, touch, smell, busy environments and repetitive self-regulating actions."
+};
+let order=[], answers={}, index=0;
+const $=id=>document.getElementById(id);
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function start(){order=shuffle(items.map((_,i)=>i));answers={};index=0;$("intro").classList.add("hidden");$("context").classList.add("hidden");$("results").classList.add("hidden");$("quiz").classList.remove("hidden");render();}
+function render(){
+ const item=items[order[index]], selected=answers[order[index]];
+ $("progressText").textContent=`Question ${index+1} of ${items.length}`;
+ $("progressPct").textContent=`${Math.round((index+1)/items.length*100)}%`;
+ $("progressFill").style.width=`${(index+1)/items.length*100}%`;
+ $("questions").innerHTML=`<div class="question"><div class="qnum">QUESTION ${index+1}</div><div class="qtext">${item.text}</div><div class="scale">${["Never","Rarely","Sometimes","Often","Very often","Not sure"].map((v,n)=>`<div class="choice"><input type="radio" name="answer" id="v${n}" value="${n}" ${selected===n?"checked":""}><label for="v${n}">${v}</label></div>`).join("")}</div></div>`;
+ document.querySelectorAll('input[name="answer"]').forEach(el=>el.addEventListener("change",e=>{answers[order[index]]=Number(e.target.value);$("next").disabled=false;}));
+ $("prev").disabled=index===0;$("next").textContent=index===items.length-1?"Continue":"Next";$("next").disabled=selected===undefined;
+}
+function next(){if(answers[order[index]]===undefined)return;if(index<items.length-1){index++;render();}else{$("quiz").classList.add("hidden");$("context").classList.remove("hidden");}}
+function score(domain){const group=items.map((q,i)=>({q,i})).filter(x=>x.q.domain===domain);let valid=group.filter(x=>answers[x.i]!==undefined&&answers[x.i]!==5);if(!valid.length)return null;let sum=valid.reduce((s,x)=>s+answers[x.i],0);return {pct:Math.round(sum/(valid.length*4)*100),answered:valid.length,total:group.length};}
+function results(){
+ const domains=Object.keys(labels);let html="", notes=[];
+ domains.forEach(d=>{let s=score(d);if(!s){html+=`<div class="result"><div class="resulthead"><span>${labels[d]}</span><span>Not enough answers</span></div></div>`;return;}
+ html+=`<div class="result"><div class="resulthead"><span>${labels[d]}</span><span>${s.pct}% of scale range</span></div><div class="resultbar"><span style="width:${s.pct}%"></span></div><p class="small muted">${descriptions[d]} <br>${s.answered} of ${s.total} items answered (excluding “Not sure”).</p></div>`;
+ if(s.pct>=60)notes.push(labels[d].toLowerCase());
+ });
+ $("bars").innerHTML=html;
+ $("interpretation").textContent=notes.length?`You marked relatively frequent observations in: ${notes.join("; ")}. This only describes what you noticed; it is not a threshold for any condition.`:"Your answers did not show a strong concentration of frequent observations on these scales. This does not rule anything in or out; limited familiarity or context can affect what a friend notices.";
+ const history=$("history").selectedOptions[0].textContent, settings=$("settings").selectedOptions[0].textContent, impact=$("impact").selectedOptions[0].textContent;
+ $("contextSummary").innerHTML=`<p><strong>Known since childhood/teenage years:</strong> ${history}</p><p><strong>Settings:</strong> ${settings}</p><p><strong>Everyday impact:</strong> ${impact}</p>`;
+ $("context").classList.add("hidden");$("results").classList.remove("hidden");window.scrollTo({top:0,behavior:"smooth"});
+}
+function summaryText(){let lines=["Friend-observation reflection — informal, non-diagnostic"];Object.keys(labels).forEach(d=>{let s=score(d);lines.push(`${labels[d]}: ${s?s.pct+"% of scale range": "not enough answers"} (${s?s.answered+"/"+s.total+" answered":""})`);});lines.push("Childhood history: "+$("history").selectedOptions[0].textContent,"Settings: "+$("settings").selectedOptions[0].textContent,"Everyday impact: "+$("impact").selectedOptions[0].textContent,"Not a validated screening tool or diagnosis.");return lines.join("\n");}
+$("start").addEventListener("click",start);$("next").addEventListener("click",next);$("prev").addEventListener("click",()=>{if(index>0){index--;render();}});$("showResults").addEventListener("click",results);
+$("restart").addEventListener("click",()=>{$("results").classList.add("hidden");$("intro").classList.remove("hidden");window.scrollTo({top:0,behavior:"smooth"});});
+$("copy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(summaryText());$("copyStatus").textContent="Summary copied."; }catch(e){$("copyStatus").textContent="Clipboard access was blocked. You can select and copy the results manually."; }});
+</script>
+</body></html>
